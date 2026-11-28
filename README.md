@@ -3,9 +3,22 @@
 clickops watches one AWS account and posts to Slack when someone changes Terraform-managed
 infrastructure outside Terraform, for example by editing a security group in the console.
 
+![clickops: a critical managed-drift alert for a security group opened to the internet](docs/images/hero.png)
+
 > **Status:** early development. The models, the config loader, `clickops doctor` and the
 > `bootstrap` and `sandbox` Terraform roots are built. Detection, alerting, `scan` and `import` are
 > next.
+>
+> The screens below are mock-ups of the planned behaviour, marked EXAMPLE. The `clickops doctor`
+> output is a real run of the command against mocked AWS.
+
+## The problem
+
+Terraform says the admin security group allows SSH from one address. Someone opens the console,
+adds port 22 from `0.0.0.0/0` and clicks Save. Nothing breaks and Terraform doesn't know: the next
+plan quietly reverts the fix, or nobody runs one for weeks.
+
+![A console edit opens SSH to 0.0.0.0/0 while the Terraform rule still allows one address](docs/images/problem.png)
 
 ## How it works (planned)
 
@@ -16,6 +29,8 @@ CloudTrail → EventBridge rule → clickops-detector Lambda
   → store in DynamoDB → alert on Slack (plus SNS email for critical)
 ```
 
+![CloudTrail write calls flow through an EventBridge rule to the clickops-detector Lambda; IAM and Route 53 events are forwarded from us-east-1](docs/images/pipeline.png)
+
 - **Actors** are classified in this order: clickops itself, CI, AWS services, console users, CLI users.
   Changes made by CI or trusted roles never alert.
 - **Outcomes** are `managed-drift`, `managed-delete`, `shadow-create` and `ignored`.
@@ -25,9 +40,17 @@ CloudTrail → EventBridge rule → clickops-detector Lambda
   functions and Route 53 records.
 - Tag a resource `clickops:ignore=true` to silence its alerts.
 
+![Terraform state compared with live config, and the three outcomes](docs/images/outcome.png)
+
+Each finding is stored in DynamoDB and posted to Slack with the resource, the actor and the change:
+
+![A sample Slack alert, its DynamoDB record and the critical email](docs/images/alert.png)
+
 Two more commands are planned: `clickops scan` lists resources that no Terraform state knows about,
 and `clickops import` writes `import` blocks for them and runs
 `terraform plan -generate-config-out`.
+
+![A sample clickops scan and import run, with the generated import blocks](docs/images/import.png)
 
 ## Requirements
 
@@ -46,6 +69,11 @@ uv run clickops doctor
 
 `clickops doctor` checks your AWS credentials, the Terraform version, `clickops.yaml` and read
 access to each state file. It prints a fix for each check that fails and exits with 1 if any do.
+
+![clickops doctor output with every check passing](docs/images/doctor.png)
+
+*A real `clickops doctor` run against mocked AWS ([moto](https://github.com/getmoto/moto)), with
+the Terraform check stubbed to 1.10.5.*
 
 ## Configuration
 
@@ -93,5 +121,5 @@ GitHub OIDC, by assuming the `clickops-ci` role.
 clickops/        Python package (CLI, Lambda handler, pipeline modules)
 tests/           pytest suite (moto for AWS, plus infra hygiene and cost checks)
 infra/           Terraform roots
-docs/            cost notes
+docs/            cost notes and README images
 ```
