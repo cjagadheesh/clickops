@@ -18,7 +18,7 @@ pull request or issue. The code side is finished; everything left needs an AWS a
 | README quickstart verified from a fresh clone | follow the README in a new directory, up to `terraform plan` for every root | Terraform |
 | Demo GIF included | `AWS_PROFILE=clickops-admin vhs demo/demo.tape`, commit `demo/demo.gif` | VHS, applied detector |
 | `v0.1.0` tagged with release assets | see below | all of the above |
-| `PROGRESS.md` closed | done: final summary and the v0.2 ideas list | nothing |
+| `PROGRESS.md` closed | done, then removed; its history is in git | nothing |
 
 ## Tagging
 

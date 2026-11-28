@@ -57,5 +57,5 @@ else
   echo "  aws iam detach-role-policy --role-name $ROLE --policy-arn $POLICY"
 fi
 echo "Check that a critical message and email arrived for step 1 and a warning for step 2,"
-echo "then write the delays above into PROGRESS.md."
+echo "then write the delays above into docs/e2e-results.md."
 exit $failures

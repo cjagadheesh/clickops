@@ -2,6 +2,8 @@
 
 Alerts on Slack when someone changes Terraform-managed AWS infrastructure outside Terraform.
 
+![clickops: a critical managed-drift alert for a security group opened to the internet](docs/images/hero.png)
+
 ## The problem
 
 Someone fixes an incident in the AWS console and Terraform no longer describes what is running. Nobody
@@ -16,6 +18,18 @@ changed what and how it differs from Terraform state, and can turn console-made 
 The GIF is recorded from [`demo/demo.tape`](demo/demo.tape) with VHS and is added by the owner after
 the first live run (see [`demo/README.md`](demo/README.md)). Example alert messages are in
 [`docs/alert-examples.md`](docs/alert-examples.md).
+
+A 3-minute narrated explainer walks through the whole product:
+[`docs/clickops-explainer.mp4`](docs/clickops-explainer.mp4). These screens come from it and use sample
+data (marked EXAMPLE):
+
+![A console edit opens SSH to 0.0.0.0/0 while the Terraform rule still allows one address](docs/images/problem.png)
+
+![Terraform state compared with live config, and the three outcomes](docs/images/outcome.png)
+
+![A sample Slack alert, its DynamoDB record and the critical email](docs/images/alert.png)
+
+![A sample clickops scan and import run, with the generated import blocks](docs/images/import.png)
 
 ## What it detects
 
@@ -68,6 +82,8 @@ flowchart LR
     cli[clickops CLI<br/>scan, import, events, status] --> ddb
     cli --> state
 ```
+
+![CloudTrail write calls flow through an EventBridge rule to the clickops-detector Lambda; IAM and Route 53 events are forwarded from us-east-1](docs/images/pipeline.png)
 
 The Lambda is the only moving part. The full event path, the three Terraform roots and the data model
 are in [`docs/architecture.md`](docs/architecture.md).
@@ -151,6 +167,11 @@ Afterwards, `clickops scan` lists shadow resources, `clickops import` drafts Ter
 | `clickops scan` | lists live resources of the six types that are in no Terraform state |
 | `clickops import` | writes Terraform `import` blocks for shadow resources and drafts their config |
 | `clickops status` | checks that the trail is logging, the rules are enabled, the dead-letter queue is empty and no alarm is open |
+
+![clickops doctor output with every check passing](docs/images/doctor.png)
+
+*`clickops doctor` run against mocked AWS ([moto](https://github.com/getmoto/moto)), with the Terraform
+check stubbed to 1.10.5.*
 
 ## Teardown
 
